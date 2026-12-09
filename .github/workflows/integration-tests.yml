@@ -15,8 +15,8 @@ jobs:
       matrix:
         include:
           - slot: "1.1-stable"
-            tag: "1.1.1"
-            appimage: "FreeCAD_1.1.1-Linux-x86_64-py311.AppImage"
+            tag: "1.1.4"
+            appimage: "FreeCAD_1.1.4-Linux-x86_64-py311.AppImage"
             # real_document is excluded here too (not just dev-weekly) --
             # it belongs to the separate PR-only job below, on every push.
             pytest_args: "-m 'not cam and not real_document and not fc_tools'"
@@ -143,8 +143,8 @@ jobs:
       matrix:
         include:
           - slot: "1.1-stable"
-            tag: "1.1.1"
-            appimage: "FreeCAD_1.1.1-Linux-x86_64-py311.AppImage"
+            tag: "1.1.4"
+            appimage: "FreeCAD_1.1.4-Linux-x86_64-py311.AppImage"
           - slot: "dev-weekly"
             tag: "weekly-2026.12.09"
             appimage: ""
