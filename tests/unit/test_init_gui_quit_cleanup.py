@@ -175,3 +175,103 @@ class TestConnectQuitCleanup:
         assert service.start() is True
 
         fake_app.aboutToQuit.connect.assert_called_once_with(service.stop)
+
+
+class TestNoModuleLevelNameDependence:
+    """Issue #134: under FreeCAD 26.3, `start()` raised
+    ``NameError: name 'contextlib' is not defined`` inside its discovery
+    try-block, the broad ``except Exception`` turned that into a Report View
+    warning, and the GUI instance never wrote its discovery record -- the
+    bridge then reported "No live FreeCAD instances" while the socket was
+    listening fine.
+
+    Cause: FreeCAD exec()s InitGui.py inside a function, so module-level
+    imports bind into a throwaway locals snapshot while functions defined by
+    the file see only the *loader's* globals. Those happen to hold ``os``/
+    ``sys``/``FreeCAD`` but not ``contextlib``. The test above
+    (test_survives_freecads_real_separate_globals_locals_loader) passed
+    anyway because start() returns True even when discovery is skipped.
+    """
+
+    @staticmethod
+    def _loader_globals():
+        # What FreeCAD 26.3's loader namespace was observed to contain
+        # (issue #134): FreeCAD/FreeCADGui/os/sys, but NOT contextlib.
+        return {
+            "__name__": "InitGui_real_loader_repro",
+            "FreeCAD": sys.modules["FreeCAD"],
+            "FreeCADGui": sys.modules["FreeCADGui"],
+            "os": os,
+            "sys": sys,
+        }
+
+    def test_start_writes_discovery_when_contextlib_not_in_loader_globals(self, mock_freecad, monkeypatch):
+        fake_server = MagicMock()
+        fake_server.start_server.return_value = True
+        fake_server.instance_uuid = "testuuid0134"
+        fake_server.socket_path = "/tmp/does_not_matter_134.sock"
+        handler_mock = MagicMock()
+        handler_mock.FreeCADSocketServer.return_value = fake_server
+        handler_mock.__version__ = "test"
+        monkeypatch.setitem(sys.modules, "freecad_mcp_handler", handler_mock)
+        registry_mock = MagicMock()
+        monkeypatch.setitem(sys.modules, "instance_registry", registry_mock)
+
+        mock_freecad.GuiUp = True
+        with open(INIT_GUI_PATH, encoding="utf-8") as f:
+            code = compile(f.read(), INIT_GUI_PATH, "exec")
+        g = self._loader_globals()
+        assert "contextlib" not in g
+        loc = {}
+        exec(code, g, loc)
+
+        service = loc["GlobalAIService"]()
+        assert service.start() is True
+
+        registry_mock.write_discovery.assert_called_once()
+        assert service.instance_uuid == "testuuid0134"
+        warnings = [str(c) for c in mock_freecad.Console.PrintWarning.call_args_list]
+        assert not any("Discovery file not written" in w for w in warnings), warnings
+
+    @pytest.mark.parametrize("filename", ["InitGui.py", "Init.py"])
+    def test_functions_do_not_rely_on_module_level_imports(self, filename):
+        """Static guard for the whole bug class: any name a function/method
+        loads that is bound *only* by a module-level import (and not by a
+        local import/assignment inside that function) fails under FreeCAD's
+        loader. FreeCAD/FreeCADGui are exempt -- the loader's own globals
+        always hold them."""
+        import ast
+
+        path = os.path.join(AICOPILOT_DIR, filename)
+        with open(path, encoding="utf-8") as f:
+            tree = ast.parse(f.read(), path)
+
+        def imported_names(nodes):
+            names = set()
+            for node in nodes:
+                for sub in ast.walk(node):
+                    if isinstance(sub, ast.Import):
+                        names.update((a.asname or a.name).split(".")[0] for a in sub.names)
+                    elif isinstance(sub, ast.ImportFrom):
+                        names.update(a.asname or a.name for a in sub.names)
+            return names
+
+        module_imports = imported_names(tree.body) - {"FreeCAD", "FreeCADGui"}
+
+        offenders = []
+        for fn in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
+            local_bound = imported_names([fn])
+            local_bound |= {a.arg for a in ast.walk(fn.args) if isinstance(a, ast.arg)}
+            local_bound |= {
+                n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)
+            }
+            for n in ast.walk(fn):
+                if (
+                    isinstance(n, ast.Name)
+                    and isinstance(n.ctx, ast.Load)
+                    and n.id in module_imports
+                    and n.id not in local_bound
+                ):
+                    offenders.append(f"{filename}:{n.lineno} {fn.name}() uses module-level {n.id!r}")
+
+        assert not offenders, "\n".join(offenders)

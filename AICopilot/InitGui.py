@@ -5,7 +5,6 @@
 # Starts the MCP socket server automatically when FreeCAD GUI loads.
 # The service runs globally across all workbenches.
 
-import contextlib
 import os
 import sys
 
@@ -90,6 +89,19 @@ else:
 
         def start(self):
             """Start the MCP socket server."""
+            # Import stdlib names locally. FreeCAD exec()s InitGui.py from
+            # inside a function with no explicit namespaces, so module-level
+            # imports bind into a throwaway snapshot of the caller's locals;
+            # functions defined here only see the loader's module globals,
+            # which hold `os`/`sys` by coincidence but not `contextlib` under
+            # FreeCAD 26.3 (issue #134: "name 'contextlib' is not defined"
+            # silently skipped the discovery file, so the bridge reported
+            # "No live FreeCAD instances"). Guarded by
+            # tests/unit/test_init_gui_quit_cleanup.py::TestNoModuleLevelNameDependence.
+            import contextlib
+            import os
+            import sys
+
             if self.is_running:
                 FreeCAD.Console.PrintMessage("AI Service already running\n")
                 return True
