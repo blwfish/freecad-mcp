@@ -212,6 +212,17 @@ from gui_heartbeat import GuiHeartbeat
 from handler_registry import _GUI_SENSITIVE, _HANDLER_CLASS_NAMES
 from universal_selector import UniversalSelector
 
+# Version: 8.7.1 - GUI instance discovery fix for FreeCAD 26.3 (#134):
+#                   FreeCAD exec()s InitGui.py inside a function, so its
+#                   module-level imports are invisible to the functions it
+#                   defines; under 26.3 GlobalAIService.start() hit
+#                   "name 'contextlib' is not defined", skipped the
+#                   discovery record, and the bridge reported "No live
+#                   FreeCAD instances" while the socket was listening.
+#                   start() now imports its stdlib names locally, with a
+#                   behavioural regression test and an AST guard over
+#                   InitGui.py/Init.py. CI pins move to FreeCAD
+#                   weekly-2026.12.09 (dev-weekly) and 1.1.4 (1.1-stable).
 # Version: 8.7.0 - configurable per-connection request timeout, single
 #                   receive deadline per frame, Windows headless test suite:
 #                   FREECAD_MCP_RECV_TIMEOUT sets how long the FreeCAD side
@@ -229,7 +240,7 @@ from universal_selector import UniversalSelector
 #                   operation argument, and Python 3.14 in the unit matrix.
 #                   pytest is bumped to 9.2.0 and ruff to 0.17.4.
 
-__version__ = "8.7.0"
+__version__ = "8.7.1"
 
 # Minimum FreeCAD version required for CAM tools (the new Path Toolbit API).
 # Below this, cam_operations / cam_tools / cam_tool_controllers return a clean
