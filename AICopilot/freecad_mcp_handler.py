@@ -854,7 +854,7 @@ class FreeCADSocketServer:
                 FreeCAD.Console.PrintWarning(
                     f"[MCP] FreeCAD {major}.{minor} detected. "
                     f"CAM tools require a build with the Path Toolbit API "
-                    f"(weekly / 26.x); all other tools work normally.\n"
+                    f"(26.3 or newer); all other tools work normally.\n"
                 )
             else:
                 FreeCAD.Console.PrintMessage(f"[MCP] FreeCAD {major}.{minor} — OK\n")
@@ -1907,8 +1907,8 @@ class FreeCADSocketServer:
             return json.dumps({
                 "error": (
                     f"CAM tools require a FreeCAD build with the Path Toolbit API "
-                    f"(weekly builds / 26.x; running {running}). "
-                    f"Use a recent FreeCAD weekly build for CAM support."
+                    f"(26.3 or newer; running {running}). "
+                    f"Use FreeCAD 26.3 or newer for CAM support."
                 )
             })
 

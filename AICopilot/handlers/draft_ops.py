@@ -111,8 +111,8 @@ class DraftOpsHandler(BaseHandler):
 
             center = FreeCAD.Vector(center_x, center_y, center_z)
 
-            # axis= was only added to make_polar_array in FreeCAD 1.2-dev
-            # (PR #28324, 2026-03-14); FreeCAD 1.1-stable's signature has no
+            # axis= was only added to make_polar_array after FreeCAD 1.1
+            # (PR #28324, 2026-03-14); 26.3 has it, 1.1's signature has no
             # such parameter and always rotates around Z. Detect support via
             # inspect.signature rather than probing with a call-and-catch —
             # a TypeError string match on "unexpected keyword argument" would
@@ -127,7 +127,7 @@ class DraftOpsHandler(BaseHandler):
             if not supports_axis and axis.lower() != 'z':
                 return (
                     f"This FreeCAD version's Draft.make_polar_array() does not "
-                    f"support a custom rotation axis (added in FreeCAD 1.2-dev, "
+                    f"support a custom rotation axis (added in FreeCAD 26.3, "
                     f"PR #28324) — only 'z' is available here. Requested axis: '{axis}'."
                 )
 

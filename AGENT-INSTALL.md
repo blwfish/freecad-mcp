@@ -38,9 +38,9 @@ Toolkit" section for how to read it.
 
 The following must be present on the system. Check each one. Install anything missing.
 
-### 1. FreeCAD 1.1.x or a current dev-weekly build (required)
+### 1. FreeCAD 26.3 or newer, or 1.1.x without CAM (required)
 
-**Version support:** FreeCAD 1.1.x (current stable) is supported for all tools except CAM. CAM toolpath generation requires a current FreeCAD weekly development build (what used to be called "1.2-dev" before upstream moved to calendar-based versioning) — the Path workbench API changed incompatibly between 1.1 and the dev series.
+**Version support:** FreeCAD 26.3 (current stable) and newer, including current weekly development builds, support all tools. FreeCAD 1.1.x supports all tools except CAM — the Path workbench API changed incompatibly after 1.1. For a new install, use 26.3.
 
 **Check:** Launch FreeCAD and check Help → About. Or run `FreeCADCmd --version` if available on PATH.
 

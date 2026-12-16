@@ -21,9 +21,9 @@ Don't worry about being exhaustive. *"Tried to pad a sketch and got a wire diagn
 
 **Windows** has no coverage. The code has conditional handling for Windows paths and sockets, but it is untested. Windows PRs will be considered, but held to a higher bar than macOS/Linux ones: the fix must be clearly scoped and must not break anything on tested platforms. I can't reproduce Windows issues myself or maintain Windows-specific behaviour over time, so a PR that introduces Windows complexity without strong justification is likely to be declined.
 
-**FreeCAD 1.1.x** (current stable) is supported for all tools except CAM. **A current FreeCAD dev-weekly build** (what used to be called "1.2-dev" before upstream moved to calendar-based versioning) is required for CAM toolpath generation — the Path workbench API changed incompatibly between 1.1 and the dev series. This is a hard line, not a gap waiting to be filled. Please don't send PRs that backport CAM support to 1.1.
+**FreeCAD 26.3** (current stable) is supported for all tools. **FreeCAD 1.1.x** is supported for all tools except CAM — the Path workbench API changed incompatibly after 1.1. This is a hard line, not a gap waiting to be filled. Please don't send PRs that backport CAM support to 1.1.
 
-CAM improvements for the dev-weekly build are welcome, as long as they track FreeCAD upstream — meaning they work with the current Path API as it evolves, not around it. The Path API has broken backward-compatibly between weeklies before (see `KNOWN_ISSUES.md`'s CAM Tool Creation section) — test against a recent weekly, not just whatever's in your local cache.
+CAM improvements for 26.3 and the weekly builds are welcome, as long as they track FreeCAD upstream — meaning they work with the current Path API as it evolves, not around it. The Path API has broken backward-compatibly between weeklies before (see `KNOWN_ISSUES.md`'s CAM Tool Creation section) — test against a recent weekly, not just whatever's in your local cache.
 
 ## Sending a PR
 
@@ -45,7 +45,7 @@ PRs most likely to be accepted:
 
 - Bug fixes reproducible on macOS or Linux
 - Compatibility fixes for FreeCAD 1.1.x (non-CAM tools)
-- CAM improvements for FreeCAD's dev-weekly builds that track upstream
+- CAM improvements for FreeCAD 26.3 and weekly builds that track upstream
 - New tools that fit the stated workflow scope (see below)
 - Windows fixes that are clearly scoped, don't affect tested platforms, and include tests
 
