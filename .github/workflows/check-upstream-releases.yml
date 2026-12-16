@@ -104,6 +104,40 @@ jobs:
             echo "update_available=true" >> $GITHUB_OUTPUT
           fi
 
+      - name: Check FreeCAD calendar-versioned stable CI pin
+        id: calendar_stable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Stable releases after 1.1 are calendar-versioned (26.3, 26.3.1, ...),
+          # which the 1.1.x check above never matches. Same single-pin rule as
+          # the weekly check: every such `tag:` in integration-tests.yml must
+          # agree.
+          CURRENT_TAGS=$(grep -E '^[[:space:]]*tag:[[:space:]]*"[0-9]{2}\.' .github/workflows/integration-tests.yml | cut -d'"' -f2 | sort -u)
+          if [ "$(printf '%s\n' "$CURRENT_TAGS" | grep -c .)" -ne 1 ]; then
+            echo "::error::Expected exactly one distinct calendar-versioned stable pin in integration-tests.yml, found: $(echo $CURRENT_TAGS)"
+            exit 1
+          fi
+
+          # Anchored at both ends so release candidates (26.3rc3) and weeklies
+          # don't count. Version sort, not publish date: a late patch release on
+          # an older series must not look newer than the current one.
+          RELEASES=$(gh api repos/FreeCAD/FreeCAD/releases --paginate --jq '
+            .[] | select((.draft or .prerelease) | not) | .tag_name
+          ')
+          LATEST=$(printf '%s\n' "$RELEASES" | grep -E '^[0-9]{2}\.[0-9]+(\.[0-9]+)?$' | sort -V | tail -1)
+          if [ -z "$LATEST" ]; then
+            echo "::error::Found no calendar-versioned stable FreeCAD release (API failure, or upstream changed its tag format)"
+            exit 1
+          fi
+
+          echo "current=$CURRENT_TAGS" >> $GITHUB_OUTPUT
+          echo "latest=$LATEST" >> $GITHUB_OUTPUT
+
+          if [ "$LATEST" != "$CURRENT_TAGS" ]; then
+            echo "update_available=true" >> $GITHUB_OUTPUT
+          fi
+
       - name: Check Python dependencies
         id: python_deps
         run: |
@@ -163,6 +197,7 @@ jobs:
         if: |
           steps.freecad.outputs.update_available == 'true' ||
           steps.dev_weekly.outputs.update_available == 'true' ||
+          steps.calendar_stable.outputs.update_available == 'true' ||
           steps.python_deps.outputs.update_available == 'true'
         uses: actions/github-script@v7
         with:
@@ -172,6 +207,8 @@ jobs:
             const freecad_1_1_conda_latest = '${{ steps.freecad.outputs.conda_latest_1_1 }}';
             const dev_weekly_current = '${{ steps.dev_weekly.outputs.current_dev_weekly }}';
             const dev_weekly_latest = '${{ steps.dev_weekly.outputs.latest_dev_weekly }}';
+            const stable_current = '${{ steps.calendar_stable.outputs.current }}';
+            const stable_latest = '${{ steps.calendar_stable.outputs.latest }}';
             const python_deps = `${{ steps.python_deps.outputs.outdated }}`;
 
             let body = '# Upstream Dependency Updates Available\n\n';
@@ -188,6 +225,10 @@ jobs:
 
             if ('${{ steps.dev_weekly.outputs.update_available }}' === 'true') {
               body += `## FreeCAD dev-weekly CI pin\n- Current (integration-tests.yml weekly pins): ${dev_weekly_current}\n- Latest weekly on GitHub: ${dev_weekly_latest}\n- **Action:** bump every weekly \`tag:\` in \`.github/workflows/integration-tests.yml\` (both \`dev-weekly\` matrix slots and the \`real-document-regression\` job) to ${dev_weekly_latest} -- test locally first (a real FreeCAD API/behavior change between weeklies has broken CI-relevant handler code before, e.g. the create_tool ToolBit.from_dict() parameter-format regression fixed 2026-07-20; see KNOWN_ISSUES.md). Do not auto-merge against a moving target -- this issue is informational, not a PR.\n\n`;
+            }
+
+            if ('${{ steps.calendar_stable.outputs.update_available }}' === 'true') {
+              body += `## FreeCAD stable CI pin\n- Current (integration-tests.yml): ${stable_current}\n- Latest stable on GitHub: ${stable_latest}\n- **Action:** bump both stable slots' \`tag:\` in \`.github/workflows/integration-tests.yml\` (test matrix and instance-lifecycle) to ${stable_latest}, and rename the slot if the series changed.\n\n`;
             }
 
             if (python_deps.trim()) {

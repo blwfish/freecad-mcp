@@ -17,7 +17,7 @@ Don't worry about being exhaustive. *"Tried to pad a sketch and got a wire diagn
 
 **macOS** is the primary development platform. Every change is developed and manually tested here.
 
-**Linux** is covered by CI — the integration test suite runs against both FreeCAD 1.1-stable and a current dev-weekly build on Ubuntu on every push. Bugs that only reproduce on Linux are real bugs.
+**Linux** is covered by CI — the integration test suite runs against FreeCAD 1.1-stable, 26.3-stable and a current dev-weekly build on Ubuntu on every push. Bugs that only reproduce on Linux are real bugs.
 
 **Windows** has no coverage. The code has conditional handling for Windows paths and sockets, but it is untested. Windows PRs will be considered, but held to a higher bar than macOS/Linux ones: the fix must be clearly scoped and must not break anything on tested platforms. I can't reproduce Windows issues myself or maintain Windows-specific behaviour over time, so a PR that introduces Windows complexity without strong justification is likely to be declined.
 
