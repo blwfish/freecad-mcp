@@ -20,7 +20,7 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "mcp>=2.3.0",
+    "mcp>=2.4.1",
     "mcp-events~=0.1.0",  # >=0.1.0,<0.2 -- raise deliberately when adopting a newer mcp-events
     # Not yet published to PyPI -- pinned to a commit, not a version, as a
     # PEP 508 direct reference (not a [tool.uv.sources] override) so plain
